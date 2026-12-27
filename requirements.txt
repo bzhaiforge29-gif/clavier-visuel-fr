@@ -1,0 +1,4 @@
+# Dépendances d'exécution (clavier, correcteur, presse-papiers)
+# PySide6 6.8–6.11 : version testée pour le packaging Windows (PyInstaller) ;
+# les wheels 6.12 dépendent d'une DLL ICU externe (icuuc.dll) non embarquée.
+PySide6-Essentials>=6.8,<6.12

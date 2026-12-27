@@ -1,0 +1,11 @@
+.venv/
+.venv-build/
+_scratch/
+build/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.log
+selftest-*.json

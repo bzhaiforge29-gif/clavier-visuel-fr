@@ -1,0 +1,18 @@
+[project]
+name = "clavier-visuel-fr"
+version = "1.0.0"
+description = "Clavier virtuel AZERTY pour Windows 11 : dictée hors-ligne, presse-papiers, correcteur"
+requires-python = ">=3.11"
+dependencies = ["PySide6-Essentials>=6.8,<6.12"]
+
+[project.optional-dependencies]
+dictation = ["faster-whisper>=1.0.0", "sounddevice>=0.4.6", "numpy>=1.24"]
+dev = ["pytest>=8.0", "pytest-timeout>=2.3", "pillow>=10.0", "pyinstaller>=6.10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+timeout = 120
+
+[tool.setuptools]
+packages = ["app", "input", "ui", "clipboard", "correction", "dictation"]

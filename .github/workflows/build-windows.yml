@@ -1,0 +1,84 @@
+name: Build Windows EXE
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Build léger (sans dictée)
+        shell: pwsh
+        run: |
+          $env:CLAVIER_FULL = "0"
+          python -m PyInstaller --noconfirm --clean packaging/clavier_visuel.spec
+          New-Item -ItemType Directory artifacts -Force | Out-Null
+          Copy-Item dist/ClavierVisuel.exe artifacts/ClavierVisuel-leger.exe
+
+      - name: Self-test du build léger
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:TEMP "selftest-leger.json"
+          $p = Start-Process -FilePath "artifacts/ClavierVisuel-leger.exe" -ArgumentList "--self-test","--self-test-report",$report -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($p.ExitCode -ne 0) { throw "Self-test du build léger échoué (code $($p.ExitCode))" }
+
+      - name: Installer les dépendances de dictée
+        run: python -m pip install -r requirements-dictation.txt
+
+      - name: Build complet (avec dictée)
+        shell: pwsh
+        run: |
+          $env:CLAVIER_FULL = "1"
+          python -m PyInstaller --noconfirm --clean packaging/clavier_visuel.spec
+          Copy-Item dist/ClavierVisuel.exe artifacts/ClavierVisuel.exe
+
+      - name: Self-test du build complet
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:TEMP "selftest-complet.json"
+          $p = Start-Process -FilePath "artifacts/ClavierVisuel.exe" -ArgumentList "--self-test","--self-test-report",$report -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($p.ExitCode -ne 0) { throw "Self-test du build complet échoué (code $($p.ExitCode))" }
+
+      - name: Publier les artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClavierVisuel-windows
+          path: |
+            artifacts/ClavierVisuel.exe
+            artifacts/ClavierVisuel-leger.exe
+
+      - name: Créer la release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/ClavierVisuel.exe
+            artifacts/ClavierVisuel-leger.exe
+          generate_release_notes: true
+          body: |
+            **Clavier Visuel FR ${{ github.ref_name }}**
+
+            - `ClavierVisuel.exe` — build complet (clavier, correcteur, presse-papiers, dictée embarquée)
+            - `ClavierVisuel-leger.exe` — build léger (sans moteur de dictée)
+
+            Exécutables Windows x64 non signés (SmartScreen : Informations complémentaires → Exécuter quand même).

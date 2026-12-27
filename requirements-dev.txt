@@ -1,0 +1,5 @@
+# Outils de développement et de packaging
+pytest>=8.0
+pytest-timeout>=2.3
+pillow>=10.0
+pyinstaller>=6.10
